@@ -68,16 +68,30 @@ const cy = canvas.height / 2;
 let isNight = false;
 let timeTick = 0;
 const snacks = [];
-const thoughts = [
-  "🍵 Tea time...",
-  "🌸 Pretty blossoms!",
-  "🏮 Cozy village~",
-  "🥟 Hungry...",
-  "🐔 Cute chickens!",
-  "🔥 Warm fire pit!",
-  "🐟 Look at the pond!",
-  "🛍️ Nice market!"
+
+const personalities = [
+  {
+    trait: "Foodie",
+    sightRange: 340,
+    thoughts: ["🥟 Smells like bao!", "🍵 Craving dim sum...", "🤤 Need a snack!", "🍜 Is it lunch yet?"]
+  },
+  {
+    trait: "Dreamer",
+    sightRange: 220,
+    thoughts: ["🌸 Pretty blossoms...", "📜 Writing a poem~", "✨ Watching the koi...", "☁️ Daydreaming..."]
+  },
+  {
+    trait: "Social",
+    sightRange: 260,
+    thoughts: ["👋 Anyone by the fire?", "🏮 Love this lantern glow!", "🎶 Humming a tune~", "🍵 Tea with friends?"]
+  },
+  {
+    trait: "Animal Lover",
+    sightRange: 250,
+    thoughts: ["🐔 Look at the hens!", "🐟 The koi look happy!", "🐣 Little chicks~", "🌿 Nature is peaceful"]
+  }
 ];
+
 const chats = [
   "Ni hao! 👋",
   "Want some tea? 🍵",
@@ -93,7 +107,6 @@ const robeColors = ["#d9534f", "#4a7c59", "#3b6998", "#d4a373", "#8e6c88", "#e07
 const villagers = [];
 const chickens = [];
 
-// 1. 5 Houses arranged in a circle around the central pond
 const houseRadius = 185;
 const houses = [];
 for (let i = 0; i < 5; i++) {
@@ -104,27 +117,23 @@ for (let i = 0; i < 5; i++) {
   });
 }
 
-// 2. Outer Ring: Market Shops
 const shops = [
   { x: 110, y: 120, name: "🍵 Tea Shop", awningColor: "#d9534f" },
   { x: 870, y: 120, name: "🥟 Bao Stall", awningColor: "#e07a5f" },
   { x: 95, y: 550, name: "🏮 Lanterns", awningColor: "#3b6998" }
 ];
 
-// 3. Outer Ring: Chicken Coops
 const coops = [
   { x: 860, y: 540 },
   { x: 480, y: 635 }
 ];
 
-// 4. Outer Ring: Fire Pits
 const firePits = [
   { x: 250, y: 375 },
   { x: 850, y: 375 },
   { x: 550, y: 95 }
 ];
 
-// 5. Outer Ring: Light Poles
 const lightPosts = [
   { x: 310, y: 145 },
   { x: 790, y: 145 },
@@ -136,7 +145,6 @@ const lightPosts = [
   { x: 725, y: 645 }
 ];
 
-// Decorative Cherry Blossom Trees around outer edges
 const trees = [
   { x: 65, y: 330 },
   { x: 1035, y: 330 },
@@ -160,12 +168,16 @@ function getValidWalkTarget() {
 function createVillager(x, y) {
   const start = x && y ? { x, y } : getValidWalkTarget();
   const target = getValidWalkTarget();
+  const persona = personalities[Math.floor(Math.random() * personalities.length)];
   return {
     name: names[Math.floor(Math.random() * names.length)],
+    persona: persona,
     x: start.x,
     y: start.y,
     targetX: target.x,
     targetY: target.y,
+    chasingSnack: false,
+    hunger: 30 + Math.random() * 50,
     color: robeColors[Math.floor(Math.random() * robeColors.length)],
     speed: 0.65 + Math.random() * 0.45,
     bob: Math.random() * Math.PI * 2,
@@ -216,6 +228,19 @@ canvas.addEventListener('click', (e) => {
     snacks.push({ x: clickX, y: clickY });
   }
 });
+
+function findClosestSnack(v) {
+  let closestIdx = -1;
+  let minDist = v.persona.sightRange;
+  for (let i = 0; i < snacks.length; i++) {
+    const d = Math.hypot(snacks[i].x - v.x, snacks[i].y - v.y);
+    if (d < minDist) {
+      minDist = d;
+      closestIdx = i;
+    }
+  }
+  return closestIdx;
+}
 
 function drawPond() {
   ctx.fillStyle = "#d8e2dc";
@@ -360,31 +385,3 @@ function drawLantern(x, y) {
     ctx.fill();
   }
   ctx.fillStyle = "#e63946";
-  ctx.beginPath();
-  ctx.ellipse(x, y + 6, 5, 6.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-}
-
-function drawLightPost(x, y) {
-  ctx.fillStyle = "rgba(0,0,0,0.2)";
-  ctx.beginPath();
-  ctx.ellipse(x, y + 2, 8, 3, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = "#4a2e18";
-  ctx.fillRect(x - 2.5, y - 45, 5, 47);
-  ctx.fillRect(x - 2.5, y - 45, 14, 4);
-
-  const lx = x + 10;
-  const ly = y - 41;
-  if (isNight) {
-    const grad = ctx.createRadialGradient(lx, ly + 8, 2, lx, ly + 8, 45);
-    grad.addColorStop(0, "rgba(255, 210, 90, 0.55)");
-    grad.addColorStop(1, "rgba(255, 180, 50, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(lx, ly + 8, 45, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-
